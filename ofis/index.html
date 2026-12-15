@@ -372,12 +372,13 @@ async function load(){
   if(tok==="demo"){DATA=DEMO;updatedAt="";document.getElementById("banner").style.display="block";render();return true}
   try{
     const r=await api({action:"status",token:tok});
-    if(!r.ok) return false;
+    if(!r.ok){ showErr(r.error||"Data jabatan tak dapat dibaca."); return false; }
     DATA=r.jabatan; updatedAt=r.dikemaskini||"";
     document.getElementById("banner").style.display="none";
     render(); return true;
-  }catch(e){return false}
+  }catch(e){ showErr("Data jabatan tak dapat dibaca. Pastikan fungsi setup dah di-Run dalam Apps Script (tab Jabatan wujud dalam Sheet)."); return false }
 }
+function showErr(m){const b=document.getElementById("banner");b.textContent=m;b.style.display="block";document.getElementById("floor").innerHTML="";}
 
 function showOffice(){document.getElementById("login").style.display="none";document.getElementById("office").style.display="block"}
 function showLogin(){document.getElementById("office").style.display="none";document.getElementById("login").style.display="grid"}
