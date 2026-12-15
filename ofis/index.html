@@ -64,6 +64,19 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12p
 .agent.work .spr{animation:bob 1.8s ease-in-out infinite}
 .agent.ceo .spr{animation-duration:3s}
 .agent.sleep .spr{animation:sway 4s ease-in-out infinite;transform-origin:50% 100%}
+.agent.jalan .spr{animation:bob .5s ease-in-out infinite}
+.agent.selesai .spr{animation:hop 1.1s ease-in-out infinite}
+.agent.ralat .spr{animation:none;filter:saturate(.35) drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+.agent.ralat .tag{border-color:#b91c1c;background:#fee2e2}
+.agent.tunggu .tag{border-color:#b45309;background:#fef3c7}
+.agent.selesai .tag{border-color:#15803d;background:#dcfce7}
+.badge{position:absolute;left:50%;top:calc(-9px*var(--s));width:calc(20px*var(--s));height:calc(20px*var(--s));margin-left:calc(-10px*var(--s));display:grid;place-items:center;border:2px solid #2a2116;border-radius:50%;font:700 calc(13px*var(--s))/1 "Pixelify Sans",monospace;color:#fff;z-index:1}
+.agent.ralat .badge{background:#dc2626;animation:amaran 1s steps(2) infinite}
+.agent.tunggu .badge{background:#d97706}
+.agent.selesai .badge{background:#16a34a}
+.box{width:calc(40px*var(--s));height:auto;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+@keyframes hop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(calc(-7px*var(--s)))}}
+@keyframes amaran{0%{background:#dc2626;box-shadow:0 0 calc(14px*var(--s)) #ef4444}100%{background:#7f1d1d;box-shadow:none}}
 .agent.build .spr{animation:knock .45s steps(2) infinite;transform-origin:50% 100%}
 .zzz{position:absolute;right:-12%;top:8%;font:700 calc(15px*var(--s)) "Pixelify Sans",monospace;color:#0ea5e9;text-shadow:0 1px 0 #fff;animation:zz 2.6s ease-in-out infinite}
 .zzz small{font-size:.7em;margin-left:2px}
@@ -180,7 +193,7 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12p
   <button class="x" id="close" aria-label="Tutup">×</button>
   <h2 id="dName"></h2>
   <p class="role" id="dRole"></p>
-  <div class="now"><span>SEDANG DIBUAT</span><div id="dNow"></div></div>
+  <div class="now"><span id="dLabel">SEDANG DIBUAT</span><div id="dNow"></div></div>
   <ul class="steps" id="dSteps"></ul>
   <p class="upd" id="dUpd"></p>
 </aside>
@@ -191,8 +204,23 @@ header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:12p
 const GAS_URL = "https://script.google.com/macros/s/AKfycbxz_FYzieQkGMTyRXqrVriPqQVG_b9U30neZ6DNmuD4Ssrw8PIzpvYbHxmteO0BSXhCgg/exec";
 /* ===================== */
 
-const STATUS_TXT = {belum:"Tapak kosong", dibina:"Sedang dibina", siap:"Siap, berehat", aktif:"Aktif"};
-const STATUS_COL = {belum:"#8fa3c4", dibina:"#fbbf24", siap:"#5ee1ff", aktif:"#4ade80"};
+// Keadaan robot, digabung daripada "status" (tahap pembinaan) dan "kerja" (apa yang sedang dibuat)
+const KEADAAN = {
+  ceo:    {txt:"Memantau",          col:"#f5b82e"},
+  belum:  {txt:"Belum dibina",      col:"#8fa3c4"},
+  dibina: {txt:"Sedang dibina",     col:"#fbbf24"},
+  rehat:  {txt:"Berehat",           col:"#5ee1ff"},
+  jalan:  {txt:"Sedang bekerja",    col:"#4ade80"},
+  selesai:{txt:"Selesai",           col:"#16a34a"},
+  tunggu: {txt:"Tunggu kelulusan",  col:"#d97706"},
+  ralat:  {txt:"Ada ralat",         col:"#dc2626"}
+};
+function keadaan(d){
+  if(d.id==="ceo") return "ceo";
+  if(["jalan","tunggu","selesai","ralat"].includes(d.kerja)) return d.kerja;
+  if(d.status==="belum"||d.status==="dibina") return d.status;
+  return "rehat";
+}
 
 // Rupa watak. Watak wanita sentiasa bertudung.
 const LOOK = {
@@ -208,16 +236,13 @@ const LOOK = {
 };
 
 const DEMO = [
-  {id:"ceo", nama:"Bilik CEO", peranan:"Awak. Luluskan kerja jabatan melalui Telegram, 10–15 minit sehari.", status:"aktif",
-   langkah:[["Pelan jabatan & funnel",1],["Halaman ofis ini",1]], tugas:"Memantau pembinaan Jabatan Cari Idea"},
-  {id:"cari-idea", nama:"Jabatan Cari Idea", peranan:"Cari idea kandungan, trend dan soalan audiens setiap pagi, kemudian hantar 5 idea terbaik ke Telegram.", status:"dibina",
-   langkah:[["Pelan jabatan",1],["Fail konteks: siapa saya, produk, gaya bahasa",0],["Alat cari trend Threads & transkrip YouTube",0],["Penapis: relevan untuk audiens atau tidak",0],["Jadual setiap pagi",0],["Hantar 5 idea ke Telegram",0]],
-   tugas:"Menyediakan fail konteks"},
-  {id:"kandungan", nama:"Jabatan Kandungan", peranan:"Tulis caption Threads dan FB berdasarkan idea yang dipilih.", status:"belum", langkah:[], tugas:""},
-  {id:"kreatif", nama:"Jabatan Kreatif", peranan:"Hasilkan poster dari template Google Slides untuk setiap post.", status:"belum", langkah:[], tugas:""},
-  {id:"threads", nama:"Jabatan Threads", peranan:"Post kandungan yang diluluskan ke Threads ikut jadual.", status:"belum", langkah:[], tugas:""},
-  {id:"facebook", nama:"Jabatan Facebook", peranan:"Post poster dan caption ke FB Page melalui API rasmi Meta.", status:"belum", langkah:[], tugas:""},
-  {id:"khidmat", nama:"Jabatan Khidmat Pelanggan", peranan:"Balas komen. Hot lead dibalas terus dengan link borang, yang lain minta kelulusan.", status:"belum", langkah:[], tugas:""},
+  {id:"ceo", nama:"Bilik CEO", peranan:"Awak. Luluskan kerja jabatan melalui Telegram, 10–15 minit sehari.", status:"aktif", langkah:[["Pelan jabatan & funnel",1],["Halaman ofis ini",1]], tugas:""},
+  {id:"cari-idea", nama:"Jabatan Cari Idea", peranan:"Cari idea kandungan setiap pagi, kemudian hantar 5 idea terbaik ke Telegram.", status:"aktif", kerja:"jalan", langkah:[], tugas:"AI memilih 5 idea terbaik…"},
+  {id:"kandungan", nama:"Jabatan Kandungan", peranan:"Tulis caption Threads dan FB berdasarkan idea yang dipilih.", status:"aktif", kerja:"tunggu", langkah:[], tugas:"2 caption untuk diluluskan"},
+  {id:"kreatif", nama:"Jabatan Kreatif", peranan:"Hasilkan poster dari template Google Slides untuk setiap post.", status:"dibina", langkah:[["Pilih template",1],["Sambung Google Slides",0]], tugas:""},
+  {id:"threads", nama:"Jabatan Threads", peranan:"Post kandungan yang diluluskan ke Threads ikut jadual.", status:"aktif", kerja:"selesai", langkah:[], tugas:"1 post dijadualkan"},
+  {id:"facebook", nama:"Jabatan Facebook", peranan:"Post poster dan caption ke FB Page melalui API rasmi Meta.", status:"aktif", kerja:"ralat", langkah:[], tugas:"Ralat: sambungan FB tamat"},
+  {id:"khidmat", nama:"Jabatan Khidmat Pelanggan", peranan:"Balas komen. Hot lead dibalas terus dengan link borang, yang lain minta kelulusan.", status:"aktif", kerja:"rehat", langkah:[], tugas:""},
   {id:"jualan", nama:"Jabatan Jualan", peranan:"Urus lead di WhatsApp, follow-up dan mesej launch dalam group melalui Murpati.", status:"belum", langkah:[], tugas:""},
   {id:"laporan", nama:"Jabatan Laporan", peranan:"Setiap pagi: lead baru, join group, rujukan dan jualan, terus ke Telegram.", status:"belum", langkah:[], tugas:""}
 ];
@@ -246,32 +271,55 @@ function setScale(){ stage.style.setProperty("--s", (stage.clientWidth/W0).toFix
 new ResizeObserver(setScale).observe(stage);
 const pct=(x,y)=>({left:(x/W0*100)+"%", top:(y/H0*100)+"%"});
 
-function tagText(d){
-  const p=progress(d);
-  if(d.status==="aktif") return d.tugas||"Sedang bekerja…";
-  if(d.status==="siap") return "Zzz… tunggu tugas";
-  if(d.status==="dibina"){ const nx=(d.langkah||[]).find(x=>!x[1]); return `Membina ${p}%: ${nx?nx[0]:"hampir siap"}`; }
-  return "Tapak kosong";
-}
+// Tempat robot berdiri bila menunggu kelulusan CEO
+const TUNGGU_POS=[[716,754],[590,754],[464,754]];
+const namaPendek=d=>d.nama.replace("Jabatan ","");
 
+function ceoTugas(){
+  const ada=k=>DATA.filter(d=>keadaan(d)===k);
+  const r=ada("ralat"), t=ada("tunggu"), j=ada("jalan");
+  if(r.length) return `Semak ralat: ${namaPendek(r[0])}`;
+  if(t.length) return `${t.length} kerja tunggu kelulusan`;
+  if(j.length) return `Memantau ${namaPendek(j[0])}`;
+  return "Tiada perkara mendesak";
+}
+function tagText(d){
+  const k=keadaan(d);
+  if(k==="ceo") return ceoTugas();
+  if(k==="rehat") return "Rehat, tunggu tugas";
+  if(k==="dibina"){ const nx=(d.langkah||[]).find(x=>!x[1]); return `Membina ${progress(d)}%: ${nx?nx[0]:"hampir siap"}`; }
+  if(k==="belum") return KEADAAN.belum.txt;
+  return d.tugas||KEADAAN[k].txt;
+}
+const KOTAK=`<svg class="box" viewBox="0 0 20 15" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a2116" d="M1 2h18v13H1z"/><path fill="#c58b4e" d="M2 6h16v8H2z"/><path fill="#dba766" d="M2 3h16v3H2z"/><path fill="#f1dcb4" d="M8 3h4v7H8z"/></svg>`;
+const SPRITE={jalan:"robot_work",selesai:"robot_work",tunggu:"robot_work",ralat:"robot_work",rehat:"robot_sleep",dibina:"robot_build"};
+const BADGE={selesai:"✓",tunggu:"?",ralat:"!"};
+const KELAS={ceo:"work ceo",jalan:"jalan",selesai:"selesai",tunggu:"tunggu",ralat:"ralat",rehat:"sleep",dibina:"build",belum:"empty"};
+const posLama={};
+
+let PAPAN=null;
 let DATA=[], updatedAt="";
 function buildScene(){
   setScale();
   layer.innerHTML="";
   for(const [t,x,y] of ZONES){ if(t==="Skrin Data") continue; const z=document.createElement("div"); z.className="zone"; Object.assign(z.style,pct(x,y)); z.textContent=t; layer.appendChild(z); }
+  let giliran=0;
   DATA.forEach((d,i)=>{
-    const pos=POS[d.id]; if(!pos) return;
-    const el=document.createElement("div"); el.className="agent"; Object.assign(el.style,pct(pos[0],pos[1])); el.style.zIndex=pos[1];
-    const tag=`<div class="tag${d.status==="belum"?" dim":""}"><b><i style="background:${STATUS_COL[d.status]}"></i>${esc(d.nama.replace("Jabatan ",""))}</b><span>${esc(tagText(d))}</span></div>`;
-    let body="";
-    if(d.id==="ceo"){ el.classList.add("work","ceo"); body=`<img class="spr" src="img/ceo.png" alt="CEO" style="--h:84">`; }
-    else if(d.status==="aktif"){ el.classList.add("work"); body=`<img class="spr" src="img/robot_work.png" alt="" style="--h:74;animation-delay:-${(i*.37).toFixed(2)}s">`; }
-    else if(d.status==="siap"){ el.classList.add("sleep"); body=`<div class="sprwrap"><img class="spr" src="img/robot_sleep.png" alt="" style="--h:74"><span class="zzz">z<small>z</small></span></div>`; }
-    else if(d.status==="dibina"){ el.classList.add("build"); body=`<img class="spr" src="img/robot_build.png" alt="" style="--h:74">`; }
-    else { el.classList.add("empty"); body=`<div class="slot"></div>`; }
+    const k=keadaan(d);
+    const pos=(k==="tunggu"&&TUNGGU_POS[giliran++])||POS[d.id]; if(!pos) return;
+    const el=document.createElement("div"); el.className="agent "+KELAS[k]; Object.assign(el.style,pct(pos[0],pos[1])); el.style.zIndex=pos[1];
+    const tag=`<div class="tag${k==="belum"?" dim":""}"><b><i style="background:${KEADAAN[k].col}"></i>${esc(namaPendek(d))}</b><span>${esc(tagText(d))}</span></div>`;
+    let body;
+    if(k==="ceo") body=`<img class="spr" src="img/ceo.png" alt="CEO" style="--h:84">`;
+    else if(k==="belum") body=KOTAK;
+    else body=`<div class="sprwrap">${BADGE[k]?`<span class="badge">${BADGE[k]}</span>`:""}<img class="spr" src="img/${SPRITE[k]}.png" alt="" style="--h:74">${k==="rehat"?'<span class="zzz">z<small>z</small></span>':""}</div>`;
     el.innerHTML=tag+body;
     el.onclick=()=>openDrawer(i);
     layer.appendChild(el);
+    // Robot berjalan dari tempat lama ke tempat baru
+    const lama=posLama[d.id];
+    if(lama&&(lama[0]!==pos[0]||lama[1]!==pos[1])&&!reduceMotion) el.animate([pct(...lama),pct(...pos)],{duration:1600,easing:"ease-in-out"});
+    posLama[d.id]=pos;
   });
   cat.el=document.createElement("div"); cat.el.className="cat"; cat.el.title="Oyen";
   cat.el.onclick=(e)=>{ e.stopPropagation(); meow(); };
@@ -283,13 +331,14 @@ function buildScene(){
 function drawScreen(){
   const depts=DATA.filter(d=>d.id!=="ceo");
   const total=depts.length?Math.round(depts.reduce((a,d)=>a+progress(d),0)/depts.length):0;
-  const cnt=s=>depts.filter(d=>d.status===s).length;
-  const building=depts.find(d=>d.status==="dibina");
+  const cnt=(...ks)=>depts.filter(d=>ks.includes(keadaan(d))).length;
+  const bawah=cnt("ralat")?`<div class="scr-n" style="color:#b91c1c">! ${cnt("ralat")} jabatan ada ralat</div>`
+    :PAPAN?`<div class="scr-n" style="color:#0f766e">Idea hari ini: ${Number(PAPAN.ideaHariIni)||0}</div>`:"";
   screenEl.innerHTML=`<div class="scr-t">KEMAJUAN OFIS</div>
     <div class="scr-p">${total}%</div>
     <div class="scr-bar"><i style="width:${total}%"></i></div>
-    <div class="scr-c"><span style="color:#15803d">● ${cnt("aktif")} aktif</span><span style="color:#b45309">● ${cnt("dibina")} dibina</span><span style="color:#64748b">● ${cnt("belum")} tapak</span></div>
-    ${building?`<div class="scr-n">Sedang dibina: ${esc(building.nama.replace("Jabatan ",""))}</div>`:""}`;
+    <div class="scr-c"><span style="color:#15803d">● ${cnt("jalan")} kerja</span><span style="color:#b45309">● ${cnt("tunggu")} tunggu</span><span style="color:#64748b">● ${cnt("rehat","selesai")} rehat</span></div>
+    ${bawah}`;
 }
 
 /* ---------- Oyen si kucing oren ---------- */
@@ -336,7 +385,8 @@ function render(){
   buildScene();
   const list=document.getElementById("list"); list.innerHTML="";
   DATA.forEach((d,i)=>{ const b=document.createElement("button"); b.className="chip";
-    b.innerHTML=`<i style="background:${STATUS_COL[d.status]||"#8fa3c4"}"></i>${esc(d.nama)} <small>${d.status==="dibina"?progress(d)+"%":esc(STATUS_TXT[d.status]||"")}</small>`;
+    const k=keadaan(d);
+    b.innerHTML=`<i style="background:${KEADAAN[k].col}"></i>${esc(d.nama)} <small>${k==="dibina"?progress(d)+"%":esc(KEADAAN[k].txt)}</small>`;
     b.onclick=()=>openDrawer(i); list.appendChild(b); });
   const depts=DATA.filter(d=>d.id!=="ceo");
   const total=depts.length?Math.round(depts.reduce((a,d)=>a+progress(d),0)/depts.length):0;
@@ -350,11 +400,12 @@ function openDrawer(i){
   const d=DATA[i]; if(!d) return;
   document.getElementById("dName").textContent=d.nama;
   document.getElementById("dRole").textContent=d.peranan;
-  document.getElementById("dNow").textContent=d.tugas||(d.status==="belum"?"Belum dimulakan":"Tiada tugas sekarang");
+  document.getElementById("dNow").textContent=d.id==="ceo"?ceoTugas():d.tugas||(d.status==="belum"?"Belum dimulakan":"Tiada tugas sekarang");
+  document.getElementById("dLabel").textContent=KEADAAN[keadaan(d)].txt.toUpperCase();
   const ul=document.getElementById("dSteps"); ul.innerHTML="";
   if(!d.langkah||!d.langkah.length) ul.innerHTML=`<li><i></i>Langkah pembinaan akan ditambah bila jabatan ini dimulakan.</li>`;
   (d.langkah||[]).forEach(([t,ok])=>{const li=document.createElement("li"); if(ok) li.className="ok"; li.innerHTML=`<i>${ok?"✓":""}</i><span>${esc(t)}</span>`; ul.appendChild(li)});
-  document.getElementById("dUpd").textContent=updatedAt?`Dikemas kini: ${updatedAt}`:"";
+  document.getElementById("dUpd").textContent=(d.bila||updatedAt)?`Dikemas kini: ${d.bila||updatedAt}`:"";
   document.getElementById("drawer").classList.add("open"); document.getElementById("scrim").classList.add("on");
 }
 function closeDrawer(){document.getElementById("drawer").classList.remove("open");document.getElementById("scrim").classList.remove("on")}
@@ -366,13 +417,13 @@ function showErr(m){const b=document.getElementById("banner");b.textContent=m;b.
 let lastSig="";
 async function load(){
   const tok=store.get("ofis_token");
-  if(tok==="demo"){ DATA=DEMO; updatedAt=""; showErr("Mod demo: data contoh. Sambungkan GAS untuk data sebenar dari Sheet."); render(); return true; }
+  if(tok==="demo"){ DATA=DEMO; PAPAN=null; updatedAt=""; showErr("Mod demo: data contoh. Sambungkan GAS untuk data sebenar dari Sheet."); render(); return true; }
   try{
     const r=await api({action:"status",token:tok});
     if(!r.ok){ showErr(r.error||"Data jabatan tak dapat dibaca."); return false; }
     document.getElementById("banner").style.display="none";
-    const sig=JSON.stringify(r.jabatan);
-    DATA=r.jabatan; updatedAt=r.dikemaskini||"";
+    const sig=JSON.stringify([r.jabatan,r.papan]);
+    DATA=r.jabatan; PAPAN=r.papan||null; updatedAt=r.dikemaskini||"";
     if(sig!==lastSig){ lastSig=sig; render(); }
     return true;
   }catch(e){ showErr("Data jabatan tak dapat dibaca. Pastikan fungsi setup dah di-Run dalam Apps Script (tab Jabatan wujud dalam Sheet)."); return false; }
@@ -399,7 +450,12 @@ document.getElementById("logout").onclick=()=>{store.del("ofis_token");lastSig="
 (async()=>{
   if(!GAS_URL) document.getElementById("demoHint").hidden=false;
   if(store.get("ofis_token")){ showOffice(); if(!(await load())){ store.del("ofis_token"); showLogin(); } }
-  setInterval(()=>{ if(document.getElementById("office").style.display==="block" && store.get("ofis_token")!=="demo") load() },60000);
+  // Semak setiap 10 saat bila ada robot bekerja, 30 saat bila semua berehat
+  setTimeout(async function semak(){
+    const tok=store.get("ofis_token");
+    if(tok && tok!=="demo" && !document.hidden && document.getElementById("office").style.display==="block") await load();
+    setTimeout(semak, DATA.some(d=>keadaan(d)==="jalan")?10000:30000);
+  },10000);
 })();
 
 /* ---------- jam ---------- */
