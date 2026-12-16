@@ -104,6 +104,22 @@ input[type=url],input[type=password]{width:100%;height:50px;border-radius:13px;b
 #bankFb textarea{width:100%;border-radius:12px;border:2px solid #cdbfa8;background:#fff;padding:10px;font:14px/1.5 ui-monospace,monospace;resize:vertical}
 .utama{width:100%;min-height:48px;margin-top:10px;border-radius:12px;background:var(--dakwat);color:var(--krim);font-weight:600}
 .utama:disabled{opacity:.6}
+#bankArahan{flex:1;overflow:auto;overscroll-behavior:contain}
+.prod{border:1px solid #e6dac4;border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fffaf0}
+.prod .atas{display:flex;gap:8px;align-items:center}
+.prod input,.prod textarea,#arNota{width:100%;border-radius:10px;border:1.5px solid #cdbfa8;background:#fff;padding:8px 10px;font:inherit;font-size:14px}
+.prod .atas input.nama{font-weight:600}
+.prod label{display:block;font-size:12px;color:#6b5f74;margin:8px 0 3px;font-weight:500}
+.prod .pct{display:flex;align-items:center;gap:8px}
+.prod .pct input[type=range]{flex:1;padding:0;border:0;accent-color:var(--dakwat)}
+.prod .pct b{min-width:46px;text-align:right}
+.prod .buang{flex:none;min-height:36px;padding:0 10px;border-radius:10px;background:#f3d9d6;color:#8a1f17;font-size:13px}
+.kedua{width:100%;min-height:42px;border-radius:12px;background:#eadfca;font-weight:500}
+h3.sub{font-size:13px;font-weight:600;color:#6b5f74;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.pil{display:flex;flex-wrap:wrap;gap:6px}
+.pil button{min-height:36px;padding:0 12px;border-radius:99px;background:#eadfca;font-size:14px}
+.pil button[aria-pressed=true]{background:var(--dakwat);color:var(--krim)}
+.idea .prd{padding:2px 8px;border-radius:99px;background:#dbeafe;color:#1e3a8a;font-weight:500}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -133,10 +149,21 @@ input[type=url],input[type=password]{width:100%;height:50px;border-radius:13px;b
 </section>
 <section id="bank" hidden aria-label="Bank Idea">
   <header><h2>Bank Idea</h2><button type="button" id="bTutupB">Tutup</button></header>
-  <div class="tab" role="tablist"><button type="button" role="tab" id="tIdea" aria-selected="true">Idea</button><button type="button" role="tab" id="tFb" aria-selected="false">Page FB</button></div>
+  <div class="tab" role="tablist"><button type="button" role="tab" id="tIdea" aria-selected="true">Idea</button><button type="button" role="tab" id="tArahan" aria-selected="false">Arahan Bos</button><button type="button" role="tab" id="tFb" aria-selected="false">Page FB</button></div>
   <div id="bankIdea">
     <div class="tapis"><button type="button" data-t="semua" aria-pressed="true">Semua</button><button type="button" data-t="dipilih" aria-pressed="false">Dipilih</button></div>
     <div id="bankIsi"><p class="kecil">Memuatkan…</p></div>
+  </div>
+  <div id="bankArahan" hidden>
+    <p class="kecil" style="margin-top:0">Cari Idea ikut arahan ini setiap pagi. Boleh juga tukar guna suara: <i>"Setiausaha, minggu ni Coway 80 peratus, konten soft-sell."</i></p>
+    <div id="arProduk"></div>
+    <button type="button" id="bTambahProduk" class="kedua">+ Tambah produk</button>
+    <h3 class="sub">Jenis konten yang saya perlukan</h3>
+    <div id="arJenis" class="pil"></div>
+    <h3 class="sub">Nota untuk Cari Idea</h3>
+    <textarea id="arNota" rows="3" placeholder="Contoh: fokus surirumah, elak topik coding, minggu ni ada promo Coway hujung tahun"></textarea>
+    <button type="button" id="bSimpanArahan" class="utama">Simpan arahan</button>
+    <p id="arMsg" class="kecil" role="status"></p>
   </div>
   <div id="bankFb" hidden>
     <p class="kecil" style="margin-top:0">Page FB yang Cari Idea pantau setiap pagi (jam 7). Satu link setiap baris, maksimum 15. Pilih Page yang aktif dalam niche awak.</p>
@@ -329,7 +356,7 @@ function habisCakap(){
 }
 function laksanaPindah(){clearTimeout(tPindah);const k=pindahKe;pindahKe='';if(k&&hidup)tukar(k)}
 
-const LABEL={cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
+const LABEL={cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',baca_arahan:'Baca Arahan Bos',tetapkan_arahan:'Kemas kini Arahan Bos',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
 async function buatKerja(s,f){
   const balas=(hasil,cara)=>{if(sesi===s&&s.ws.readyState===1)s.ws.send(JSON.stringify({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:{...hasil,scheduling:cara}}]}}))};
   if(f.name==='panggil_robot'){
@@ -350,6 +377,8 @@ async function buatKerja(s,f){
     if(f.name==='senarai_tugasan')t=h.tugasan.length+' tugasan dijumpai.';
     if(f.name==='jalankan_cari_idea')t='Kerja pagi siap, idea dihantar ke Telegram.';
     if(f.name==='status_jabatan')t=h.jabatan.length+' jabatan disemak.';
+    if(f.name==='tetapkan_arahan')t='Arahan Bos disimpan: '+h.disimpan.produk.map(p=>p.nama+' '+p.peratus+'%').join(', ');
+    if(f.name==='baca_arahan')t='Arahan Bos dibaca.';
     if(pekerjaIni==='idea')muatStatus();
     catat('Kerja',t);if(pekerjaIni!==s.id){tunjuk(pekerjaIni,t,5000);dunia.hantarFail(pekerjaIni,s.id)}
     balas({result:h},'WHEN_IDLE');
@@ -420,9 +449,9 @@ let BANK=[],tapisBank='semua';
 function tutupPanel(){for(const id of['#log','#jab','#bank'])$(id).hidden=true}
 async function bukaBank(tab='idea'){
   tutupPanel();$('#bank').hidden=false;pilihTab(tab);$('#bTutupB').focus();
-  if(tab==='idea')muatBank();else muatFb();
+  if(tab==='idea')muatBank();else if(tab==='arahan')muatArahan();else muatFb();
 }
-function pilihTab(t){$('#tIdea').setAttribute('aria-selected',t==='idea');$('#tFb').setAttribute('aria-selected',t==='fb');$('#bankIdea').hidden=t!=='idea';$('#bankFb').hidden=t!=='fb'}
+function pilihTab(t){$('#tIdea').setAttribute('aria-selected',t==='idea');$('#tArahan').setAttribute('aria-selected',t==='arahan');$('#tFb').setAttribute('aria-selected',t==='fb');$('#bankIdea').hidden=t!=='idea';$('#bankArahan').hidden=t!=='arahan';$('#bankFb').hidden=t!=='fb'}
 async function muatBank(){
   try{const d=await gas({action:'alat',nama:'bank_idea',args:{}},60000);BANK=d.hasil.idea||[];lukisBank()}
   catch(e){$('#bankIsi').textContent='Tak dapat baca bank idea: '+e.message}
@@ -440,6 +469,7 @@ function lukisBank(){
     const m=document.createElement('div');m.className='meta';
     const f=document.createElement('span');f.className='fmt';f.textContent=x.format||'Post';
     const w=document.createElement('span');w.textContent=x.bila.split(', ').slice(1).join(', ');
+    if(x.produk){const pr=document.createElement('span');pr.className='prd';pr.textContent=x.produk;m.append(pr)}
     const pb=document.createElement('button');pb.type='button';pb.className='pilih';pb.textContent=x.status==='dipilih'?'✓ Dipilih':'Pilih';
     pb.setAttribute('aria-pressed',x.status==='dipilih');
     pb.onclick=async()=>{pb.disabled=true;const baru=x.status==='dipilih'?'baru':'dipilih';
@@ -465,6 +495,43 @@ $('#bSimpanFb').onclick=async()=>{
   b.disabled=false};
 $('#tIdea').onclick=()=>{pilihTab('idea');muatBank()};
 $('#tFb').onclick=()=>{pilihTab('fb');muatFb()};
+$('#tArahan').onclick=()=>{pilihTab('arahan');muatArahan()};
+const JENIS=['Edukasi','Cerita peribadi','Soft-sell','Testimoni / bukti','Persediaan launch','Rekrut affiliate','Hiburan / relatable'];
+let ARAHAN=null;
+async function muatArahan(){
+  $('#arMsg').textContent='Memuatkan…';
+  try{const d=await gas({action:'alat',nama:'arahan',args:{}},30000);ARAHAN=d.hasil.arahan;lukisArahan();$('#arMsg').textContent=''}
+  catch(e){$('#arMsg').textContent='Tak dapat baca arahan: '+e.message}
+}
+function medan(lbl,nilai,cb,besar){const l=document.createElement('label');l.textContent=lbl;const i=document.createElement(besar?'textarea':'input');if(besar)i.rows=2;i.value=nilai||'';i.oninput=()=>cb(i.value);return[l,i]}
+function lukisArahan(){
+  const box=$('#arProduk');box.textContent='';
+  ARAHAN.produk.forEach((p,idx)=>{
+    const c=document.createElement('div');c.className='prod';
+    const at=document.createElement('div');at.className='atas';
+    const nm=document.createElement('input');nm.className='nama';nm.value=p.nama;nm.placeholder='Nama produk';nm.setAttribute('aria-label','Nama produk');nm.oninput=()=>p.nama=nm.value;
+    const bb=document.createElement('button');bb.type='button';bb.className='buang';bb.textContent='Buang';bb.onclick=()=>{if(ARAHAN.produk.length<2)return amaran('Sekurang-kurangnya satu produk.');ARAHAN.produk.splice(idx,1);lukisArahan()};
+    at.append(nm,bb);c.append(at);
+    c.append(...medan('Penerangan ringkas',p.ringkas,v=>p.ringkas=v,true),...medan('Audiens',p.audiens,v=>p.audiens=v,true),...medan('CTA',p.cta,v=>p.cta=v));
+    const lp=document.createElement('label');lp.textContent='Bahagian idea setiap pagi';
+    const pc=document.createElement('div');pc.className='pct';const r=document.createElement('input');r.type='range';r.min=0;r.max=100;r.step=10;r.value=p.peratus||0;r.setAttribute('aria-label','Peratus '+p.nama);
+    const v=document.createElement('b');v.textContent=(p.peratus||0)+'%';r.oninput=()=>{p.peratus=+r.value;v.textContent=r.value+'%'};pc.append(r,v);
+    c.append(lp,pc);box.append(c)});
+  $('#bTambahProduk').hidden=ARAHAN.produk.length>=4;
+  const pj=$('#arJenis');pj.textContent='';
+  [...new Set([...JENIS,...ARAHAN.jenis])].forEach(j=>{const b=document.createElement('button');b.type='button';b.textContent=j;b.setAttribute('aria-pressed',ARAHAN.jenis.includes(j));
+    b.onclick=()=>{ARAHAN.jenis=ARAHAN.jenis.includes(j)?ARAHAN.jenis.filter(x=>x!==j):[...ARAHAN.jenis,j];b.setAttribute('aria-pressed',ARAHAN.jenis.includes(j))};pj.append(b)});
+  $('#arNota').value=ARAHAN.nota||'';
+}
+$('#bTambahProduk').onclick=()=>{if(!ARAHAN)return;ARAHAN.produk.push({nama:'',ringkas:'',audiens:'',cta:'',peratus:0});lukisArahan()};
+$('#bSimpanArahan').onclick=async()=>{
+  if(!ARAHAN)return;ARAHAN.nota=$('#arNota').value;
+  const jum=ARAHAN.produk.reduce((s,p)=>s+(+p.peratus||0),0);
+  const b=$('#bSimpanArahan');b.disabled=true;$('#arMsg').textContent='Menyimpan…';
+  try{const d=await gas({action:'alat',nama:'arahan',args:{arahan:ARAHAN}},30000);ARAHAN=d.hasil.arahan;lukisArahan();
+    $('#arMsg').textContent='Disimpan. Cari Idea ikut arahan ni mulai larian seterusnya.'+(jum!==100?' (Jumlah peratus '+jum+'%: Cari Idea akan bahagikan ikut nisbah.)':'')}
+  catch(e){$('#arMsg').textContent='Gagal simpan: '+e.message}
+  b.disabled=false};
 document.querySelectorAll('.tapis button').forEach(b=>b.onclick=()=>{tapisBank=b.dataset.t;document.querySelectorAll('.tapis button').forEach(x=>x.setAttribute('aria-pressed',x===b));lukisBank()});
 $('#bBank').onclick=()=>bukaBank('idea');
 $('#bTutupB').onclick=()=>{$('#bank').hidden=true;$('#bBank').focus()};
