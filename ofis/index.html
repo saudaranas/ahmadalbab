@@ -120,6 +120,19 @@ h3.sub{font-size:13px;font-weight:600;color:#6b5f74;margin:14px 0 6px;text-trans
 .pil button{min-height:36px;padding:0 12px;border-radius:99px;background:#eadfca;font-size:14px}
 .pil button[aria-pressed=true]{background:var(--dakwat);color:var(--krim)}
 .idea .prd{padding:2px 8px;border-radius:99px;background:#dbeafe;color:#1e3a8a;font-weight:500}
+#taip{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));margin:auto;width:min(560px,calc(100% - 24px));background:var(--krim);color:var(--dakwat);border-radius:20px;padding:10px;box-shadow:0 12px 40px #0007;z-index:6}
+#taip .baris{display:flex;gap:8px;align-items:flex-end}
+#taipIn{flex:1;min-height:46px;max-height:140px;resize:none;border-radius:14px;border:1.5px solid #cdbfa8;background:#fff;padding:12px 14px;font:inherit;font-size:16px;line-height:1.35;color:var(--dakwat)}
+#taipIn:focus{outline:2px solid var(--dakwat);outline-offset:1px}
+#taipHantar{flex:none;width:50px;height:46px;border-radius:14px;background:var(--dakwat);color:var(--krim);font-size:18px}
+#taipHantar:disabled{opacity:.45}
+#taipJawab{max-height:30vh;overflow:auto;font-size:15px;line-height:1.45;padding:2px 4px 8px;overscroll-behavior:contain}
+#taipJawab:empty{display:none}
+#taipJawab p{margin:0 0 6px}
+#taipJawab b{display:block;font-size:12px;color:#6b5f74;font-weight:600}
+#taipJawab .saya{text-align:right}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body.taip #amaran{bottom:calc(200px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -133,8 +146,17 @@ h3.sub{font-size:13px;font-weight:600;color:#6b5f74;margin:14px 0 6px;text-trans
 <div id="bawah" hidden>
   <button type="button" data-robot="setiausaha" aria-pressed="true">Setiausaha</button>
   <button type="button" data-robot="idea" aria-pressed="false">Cari Idea</button>
+  <button type="button" id="bTaip" aria-pressed="false">⌨️ Taip</button>
   <button type="button" id="bMik">Rehatkan mikrofon</button>
 </div>
+<form id="taip" hidden autocomplete="off">
+  <div id="taipJawab" aria-live="polite"></div>
+  <div class="baris">
+    <label for="taipIn" class="sr">Mesej kepada robot</label>
+    <textarea id="taipIn" rows="1" maxlength="1500" placeholder="Taip arahan kepada Setiausaha…" enterkeyhint="send"></textarea>
+    <button type="submit" id="taipHantar" aria-label="Hantar">➤</button>
+  </div>
+</form>
 <div id="amaran" role="alert" hidden></div>
 <section id="log" hidden aria-label="Perbualan">
   <header><h2>Perbualan</h2><button type="button" id="bTutup">Tutup</button></header>
@@ -227,6 +249,9 @@ function catat(siapa,teks){
   teks=teks.trim();if(!teks)return;
   sejarah.push(siapa+': '+teks);if(sejarah.length>60)sejarah.shift();
   const d=document.createElement('div'),b=document.createElement('b');b.textContent=siapa;d.append(b,teks);$('#isi').append(d);$('#isi').scrollTop=1e9;
+  if(!$('#taip').hidden&&siapa!=='Kerja'){const j=$('#taipJawab'),q=document.createElement('p'),n=document.createElement('b');
+    n.textContent=siapa;q.append(n,teks);if(siapa==='Nasrol')q.className='saya';j.append(q);
+    while(j.children.length>6)j.firstChild.remove();j.scrollTop=1e9}
 }
 function status(st,teks){document.body.dataset.st=st;if($('#tStatus').textContent!==teks)$('#tStatus').textContent=teks}
 let tAmaran;function amaran(t,lama=9000){const a=$('#amaran');a.textContent=t;a.hidden=false;clearTimeout(tAmaran);tAmaran=setTimeout(()=>a.hidden=true,lama)}
@@ -299,7 +324,7 @@ function segar(){
   if(!sesi?.sedia)return status('sambung','Menyambung ke '+ROBOT[robot].nama);
   if(antrian.size)return status('cakap',ROBOT[robot].nama+' bercakap');
   if(kerja)return status('kerja','Sedang buat kerja');
-  status('dengar','Semua mendengar, cakaplah bos');
+  status('dengar',strim?'Semua mendengar, cakaplah bos':'Mod taip: taip mesej, mikrofon tutup');
 }
 function tutupSesi(){gen++;clearTimeout(tSambung);if(sesi){try{sesi.ws?.close(1000)}catch{}sesi=null}}
 
@@ -538,12 +563,41 @@ $('#bTutupB').onclick=()=>{$('#bank').hidden=true;$('#bBank').focus()};
 addEventListener('bank',()=>{if(TOKEN)bukaBank('idea')});
 
 /* ===== BUTANG ===== */
-$('#bMik').onclick=()=>{if(hidup)return rehat();sediaAudio();bangun().catch(()=>{})};
-document.querySelectorAll('[data-robot]').forEach(b=>b.onclick=()=>hidup?tukar(b.dataset.robot):amaran('Tekan Sambung dulu, baru panggil robot.'));
+$('#bMik').onclick=async()=>{
+  if(hidup&&!strim){sediaAudio();try{await bukaMik();$('#bMik').textContent='Rehatkan mikrofon';segar()}catch(e){amaran(e.message,12000)}return}
+  if(hidup)return rehat();sediaAudio();bangun().catch(()=>{})};
+document.querySelectorAll('[data-robot]').forEach(b=>b.onclick=()=>hidup?tukar(b.dataset.robot):pilihRobot(b.dataset.robot));
+function pilihRobot(k){if(!ROBOT[k])return;robot=k;pilih();dunia.panggil(k);$('#taipIn').placeholder='Taip arahan kepada '+ROBOT[k].nama+'…'}
+
+/* ===== MOD TAIP: ketik diri sendiri (CEO) atau butang Taip ===== */
+function bukaTaip(){ $('#taip').hidden=false;document.body.classList.add('taip');$('#bTaip').setAttribute('aria-pressed','true');
+  $('#taipIn').placeholder='Taip arahan kepada '+ROBOT[robot].nama+'…';setTimeout(()=>$('#taipIn').focus(),50)}
+function tutupTaip(){ $('#taip').hidden=true;document.body.classList.remove('taip');$('#bTaip').setAttribute('aria-pressed','false')}
+$('#bTaip').onclick=()=>$('#taip').hidden?bukaTaip():tutupTaip();
+addEventListener('bos',()=>{if(!TOKEN)return;$('#taip').hidden?bukaTaip():$('#taipIn').focus()});
+const taipIn=$('#taipIn');
+taipIn.addEventListener('input',()=>{taipIn.style.height='auto';taipIn.style.height=Math.min(140,taipIn.scrollHeight)+'px'});
+taipIn.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#taip').requestSubmit()}});
+taipIn.addEventListener('keydown',e=>{if(e.key==='Escape')tutupTaip()});
+$('#taip').onsubmit=async e=>{
+  e.preventDefault();const teks=taipIn.value.trim();if(!teks)return;
+  taipIn.value='';taipIn.style.height='auto';
+  tunjuk('bos',teks,5000);dunia.bosCakap();
+  if(hidup&&sesi?.sedia){
+    if(antrian.size&&$('#cCelah').checked){hentiSuara();dunia.mod(robot,'dengar')}
+    catat('Nasrol',teks);aktif=Date.now();
+    sesi.ws.send(JSON.stringify({realtimeInput:{text:teks}}));segar();return;
+  }
+  // Belum bersambung: buka sesi tanpa mikrofon, mesej ini jadi ayat pertama
+  catat('Nasrol',teks);sediaAudio();
+  hidup=true;cuba=0;$('#bMik').textContent='🎙️ Buka mikrofon';dunia.mod(robot,'dengar');dunia.panggil(robot);
+  $('#taipHantar').disabled=true;
+  try{await sambung(teks)}finally{$('#taipHantar').disabled=false;taipIn.focus()}
+};
 $('#bLog').onclick=()=>{tutupPanel();$('#log').hidden=false;$('#isi').scrollTop=1e9;$('#bTutup').focus()};
 $('#bTutup').onclick=()=>{$('#log').hidden=true;$('#bLog').focus()};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#log').hidden)$('#bTutup').click();if(!$('#jab').hidden)$('#bTutupJ').click();if(!$('#bank').hidden)$('#bTutupB').click()});
-addEventListener('robot',e=>{if(hidup)tukar(e.detail)});
+addEventListener('robot',e=>{if(hidup)tukar(e.detail);else pilihRobot(e.detail)});
 function sediaAudio(){
   ctx||=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
   if(!keluar){keluar=ctx.createGain();analisa=ctx.createAnalyser();analisa.fftSize=256;keluar.connect(analisa).connect(ctx.destination)}
@@ -662,7 +716,7 @@ async function mulaDunia(){
   kab.traverse(o=>{o.userData.bank=true});
 
   /* CEO: hoodie kuning, cermin mata, janggut, rambut belah tepi */
-  const bos=new T.Group();bos.position.set(0,.18,-2.35);sc.add(bos);
+  const bos=new T.Group();bos.position.set(0,.18,-2.35);sc.add(bos);bos.userData.bosAkar=true;
   kotak(bos,.95,1.25,.16,0x4b3f6b,0,.95,-.36,.07);
   kotak(bos,.82,.86,.56,0xffc83d,0,.92,0,.24);const hud=tambah(bos,new T.TorusGeometry(.27,.1,10,24),M(0xe9ad1f),0,1.33,-.05);hud.rotation.x=1.45;
   for(const a of[-1,1]){const t=kotak(bos,.2,.6,.22,0xffc83d,a*.47,.95,.16,.09);t.rotation.x=-.75;tambah(bos,new T.SphereGeometry(.1,14,10),M(0xe8b48c),a*.43,.75,.43);
@@ -717,6 +771,7 @@ async function mulaDunia(){
     keadaan:()=>Object.fromEntries(Object.entries(R).map(([k,b])=>[k,{mod:b.mod,x:+b.G.position.x.toFixed(2),z:+b.G.position.z.toFixed(2),kerja:b.kerja,fail:b.fail.visible}]))
   };
   const vv=new T.Vector3();
+  bos.traverse(o=>{o.userData.bos=true});
   const camAsas=new T.Vector3(),lihatAsas=new T.Vector3(),camKini=new T.Vector3(),lihatKini=new T.Vector3(),sasarCam=new T.Vector3(),sasarLihat=new T.Vector3();let camSedia=false;
   const ukur=()=>{const w=innerWidth,h=innerHeight,a=w/h;r.setSize(w,h,false);cam.aspect=a;
     const tegak=a<.95;cam.fov=34;const j=tegak?Math.min(25,9.6/a+4.2):Math.max(11.5,15.2/Math.max(a,1.15));
@@ -726,10 +781,10 @@ async function mulaDunia(){
   addEventListener('resize',ukur);ukur();
   const ray=new T.Raycaster(),pt=new T.Vector2();
   kanvas.addEventListener('click',e=>{pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,cam);
-    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab],true)[0];if(!h)return;
-    if(h.object.userData.bank)dispatchEvent(new CustomEvent('bank'));else dispatchEvent(new CustomEvent('robot',{detail:h.object.userData.robot}))});
+    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab,bos],true)[0];if(!h)return;
+    if(h.object.userData.bank)dispatchEvent(new CustomEvent('bank'));else if(h.object.userData.bos)dispatchEvent(new CustomEvent('bos'));else dispatchEvent(new CustomEvent('robot',{detail:h.object.userData.robot}))});
   kanvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,cam);
-    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab],true)[0];kanvas.style.cursor=h?'pointer':''});
+    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab,bos],true)[0];kanvas.style.cursor=h?'pointer':''});
   const lembut=(a,b,k,d)=>a+(b-a)*(1-Math.exp(-k*d));
   const sudut=(a,b,k,d)=>{let s=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+s*(1-Math.exp(-k*d))};
   let lalu=performance.now(),t=0;
