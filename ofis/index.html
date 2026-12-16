@@ -77,6 +77,33 @@ input[type=url],input[type=password]{width:100%;height:50px;border-radius:13px;b
 .jb li{display:flex;gap:8px;padding:3px 0}
 .jb li.ok{color:#8a7f92;text-decoration:line-through}
 .kecil{font-size:12px;color:#8a7f92;margin-top:8px}
+#bBank{min-height:44px;padding:0 14px;border-radius:99px;background:#1d182ee0}
+#bank{position:fixed;right:0;top:0;bottom:0;width:min(430px,100%);background:var(--krim);color:var(--dakwat);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));box-shadow:-10px 0 40px #0006;z-index:3}
+#bank header{display:flex;justify-content:space-between;align-items:center}
+#bank h2{margin:0;font-size:20px;font-weight:600}
+#bank header button{min-height:44px;padding:0 14px;border-radius:12px;background:#eadfca}
+.tab{display:flex;gap:6px;margin:10px 0 8px;background:#eadfca;border-radius:12px;padding:4px}
+.tab button{flex:1;min-height:40px;border-radius:9px;background:none;font-weight:500}
+.tab button[aria-selected=true]{background:var(--krim);box-shadow:0 1px 3px #0002}
+.tapis{display:flex;gap:6px;margin-bottom:6px}
+.tapis button{min-height:36px;padding:0 12px;border-radius:99px;background:#eadfca;font-size:14px}
+.tapis button[aria-pressed=true]{background:var(--dakwat);color:var(--krim)}
+#bankIdea{flex:1;display:flex;flex-direction:column;min-height:0}
+#bankIsi{flex:1;overflow:auto;overscroll-behavior:contain}
+#bankIsi h3{font-size:13px;font-weight:600;color:#6b5f74;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.idea{border:1px solid #e6dac4;border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fffaf0}
+.idea.dipilih{border-color:#2fb36b;background:#ecfbf1}
+.idea b{display:block;font-weight:600;line-height:1.3}
+.idea .hook{margin:4px 0;font-size:14px}
+.idea .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#6b5f74}
+.idea .fmt{padding:2px 8px;border-radius:99px;background:#eadfca;font-weight:500;color:var(--dakwat)}
+.idea details{font-size:13px;color:#4a3f55;margin-top:4px}
+.idea summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.idea .pilih{margin-left:auto;min-height:36px;padding:0 12px;border-radius:10px;background:var(--dakwat);color:var(--krim);font-size:13px;font-weight:500}
+.idea.dipilih .pilih{background:#2fb36b}
+#bankFb textarea{width:100%;border-radius:12px;border:2px solid #cdbfa8;background:#fff;padding:10px;font:14px/1.5 ui-monospace,monospace;resize:vertical}
+.utama{width:100%;min-height:48px;margin-top:10px;border-radius:12px;background:var(--dakwat);color:var(--krim);font-weight:600}
+.utama:disabled{opacity:.6}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -85,7 +112,7 @@ input[type=url],input[type=password]{width:100%;height:50px;border-radius:13px;b
 <div id="buih" aria-hidden="true"></div>
 <div id="atas" hidden>
   <div id="status" role="status"><span id="lampu"></span><span id="tStatus">Menyambung</span></div>
-  <div class="kanan"><button id="bJab" type="button"><span id="cincin" aria-hidden="true"></span><span id="tJab">Jabatan</span></button><button id="bLog" type="button">Perbualan</button></div>
+  <div class="kanan"><button id="bJab" type="button"><span id="cincin" aria-hidden="true"></span><span id="tJab">Jabatan</span></button><button id="bBank" type="button">📁 Bank Idea</button><button id="bLog" type="button">Perbualan</button></div>
 </div>
 <div id="bawah" hidden>
   <button type="button" data-robot="setiausaha" aria-pressed="true">Setiausaha</button>
@@ -103,6 +130,20 @@ input[type=url],input[type=password]{width:100%;height:50px;border-radius:13px;b
   <p id="jabRingkas"></p>
   <div id="jabIsi"></div>
   <p class="kecil" id="jabMasa"></p>
+</section>
+<section id="bank" hidden aria-label="Bank Idea">
+  <header><h2>Bank Idea</h2><button type="button" id="bTutupB">Tutup</button></header>
+  <div class="tab" role="tablist"><button type="button" role="tab" id="tIdea" aria-selected="true">Idea</button><button type="button" role="tab" id="tFb" aria-selected="false">Page FB</button></div>
+  <div id="bankIdea">
+    <div class="tapis"><button type="button" data-t="semua" aria-pressed="true">Semua</button><button type="button" data-t="dipilih" aria-pressed="false">Dipilih</button></div>
+    <div id="bankIsi"><p class="kecil">Memuatkan…</p></div>
+  </div>
+  <div id="bankFb" hidden>
+    <p class="kecil" style="margin-top:0">Page FB yang Cari Idea pantau setiap pagi (jam 7). Satu link setiap baris, maksimum 15. Pilih Page yang aktif dalam niche awak.</p>
+    <textarea id="fbList" rows="9" placeholder="https://www.facebook.com/namapage" spellcheck="false"></textarea>
+    <button type="button" id="bSimpanFb" class="utama">Simpan senarai</button>
+    <p id="fbMsg" class="kecil" role="status"></p>
+  </div>
 </section>
 <div id="masuk"><form id="borang">
   <h1>Ibu Pejabat AI</h1>
@@ -371,15 +412,70 @@ async function muatStatus(){
 function mulaStatus(){berhentiStatus();(async function ulang(){if(!TOKEN)return;if(!document.hidden)await muatStatus();
   tStatus=setTimeout(ulang,JAB.some(d=>keadaan(d)==='jalan')||kerja?8000:30000)})()}
 function berhentiStatus(){clearTimeout(tStatus)}
-$('#bJab').onclick=()=>{$('#log').hidden=true;$('#jab').hidden=false;$('#bTutupJ').focus()};
+$('#bJab').onclick=()=>{tutupPanel();$('#jab').hidden=false;$('#bTutupJ').focus()};
 $('#bTutupJ').onclick=()=>{$('#jab').hidden=true;$('#bJab').focus()};
+
+/* ===== BANK IDEA & PAGE FB ===== */
+let BANK=[],tapisBank='semua';
+function tutupPanel(){for(const id of['#log','#jab','#bank'])$(id).hidden=true}
+async function bukaBank(tab='idea'){
+  tutupPanel();$('#bank').hidden=false;pilihTab(tab);$('#bTutupB').focus();
+  if(tab==='idea')muatBank();else muatFb();
+}
+function pilihTab(t){$('#tIdea').setAttribute('aria-selected',t==='idea');$('#tFb').setAttribute('aria-selected',t==='fb');$('#bankIdea').hidden=t!=='idea';$('#bankFb').hidden=t!=='fb'}
+async function muatBank(){
+  try{const d=await gas({action:'alat',nama:'bank_idea',args:{}},60000);BANK=d.hasil.idea||[];lukisBank()}
+  catch(e){$('#bankIsi').textContent='Tak dapat baca bank idea: '+e.message}
+}
+function lukisBank(){
+  const isi=$('#bankIsi');isi.textContent='';
+  const senarai=BANK.filter(x=>tapisBank==='semua'||x.status==='dipilih');
+  if(!senarai.length){const p=document.createElement('p');p.className='kecil';p.textContent=tapisBank==='dipilih'?'Belum ada idea dipilih. Tekan "Pilih" pada idea yang awak suka.':'Belum ada idea. Cari Idea akan isi bank ni setiap pagi jam 8.';isi.append(p);return}
+  let hariLama='';
+  for(const x of senarai){
+    if(x.hari!==hariLama){hariLama=x.hari;const h=document.createElement('h3');h.textContent=x.bila.split(',')[0];isi.append(h)}
+    const c=document.createElement('div');c.className='idea'+(x.status==='dipilih'?' dipilih':'');
+    const b=document.createElement('b');b.textContent=x.tajuk;
+    const hk=document.createElement('p');hk.className='hook';hk.textContent='🪝 '+x.hook;
+    const m=document.createElement('div');m.className='meta';
+    const f=document.createElement('span');f.className='fmt';f.textContent=x.format||'Post';
+    const w=document.createElement('span');w.textContent=x.bila.split(', ').slice(1).join(', ');
+    const pb=document.createElement('button');pb.type='button';pb.className='pilih';pb.textContent=x.status==='dipilih'?'✓ Dipilih':'Pilih';
+    pb.setAttribute('aria-pressed',x.status==='dipilih');
+    pb.onclick=async()=>{pb.disabled=true;const baru=x.status==='dipilih'?'baru':'dipilih';
+      try{await gas({action:'alat',nama:'pilih_idea',args:{baris:x.baris,status:baru}},30000);x.status=baru;lukisBank()}
+      catch(e){amaran(e.message);pb.disabled=false}};
+    m.append(f,w,pb);
+    const dt=document.createElement('details');const sm=document.createElement('summary');sm.textContent='Sudut & sebab';
+    const p1=document.createElement('p');p1.textContent='🎯 '+x.sudut;const p2=document.createElement('p');p2.textContent='⏱ '+x.sebab;dt.append(sm,p1,p2);
+    c.append(b,hk,m,dt);isi.append(c)}
+}
+async function muatFb(){
+  $('#fbMsg').textContent='Memuatkan…';
+  try{const d=await gas({action:'alat',nama:'fb_halaman',args:{}},30000);$('#fbList').value=(d.hasil.halaman||[]).join('\n');
+    $('#fbMsg').textContent=(d.hasil.halaman||[]).length+' Page dipantau.'}
+  catch(e){$('#fbMsg').textContent='Tak dapat baca: '+e.message}
+}
+$('#bSimpanFb').onclick=async()=>{
+  const b=$('#bSimpanFb');b.disabled=true;$('#fbMsg').textContent='Menyimpan…';
+  try{const d=await gas({action:'alat',nama:'fb_halaman',args:{senarai:$('#fbList').value}},30000);
+    $('#fbList').value=d.hasil.halaman.join('\n');
+    $('#fbMsg').textContent='Disimpan: '+d.hasil.halaman.length+' Page.'+(d.hasil.ditolak?.length?' Diabaikan (bukan link Page FB): '+d.hasil.ditolak.join(', '):'')+' Cari Idea akan guna senarai ni pada larian seterusnya.'}
+  catch(e){$('#fbMsg').textContent='Gagal simpan: '+e.message}
+  b.disabled=false};
+$('#tIdea').onclick=()=>{pilihTab('idea');muatBank()};
+$('#tFb').onclick=()=>{pilihTab('fb');muatFb()};
+document.querySelectorAll('.tapis button').forEach(b=>b.onclick=()=>{tapisBank=b.dataset.t;document.querySelectorAll('.tapis button').forEach(x=>x.setAttribute('aria-pressed',x===b));lukisBank()});
+$('#bBank').onclick=()=>bukaBank('idea');
+$('#bTutupB').onclick=()=>{$('#bank').hidden=true;$('#bBank').focus()};
+addEventListener('bank',()=>{if(TOKEN)bukaBank('idea')});
 
 /* ===== BUTANG ===== */
 $('#bMik').onclick=()=>{if(hidup)return rehat();sediaAudio();bangun().catch(()=>{})};
 document.querySelectorAll('[data-robot]').forEach(b=>b.onclick=()=>hidup?tukar(b.dataset.robot):amaran('Tekan Sambung dulu, baru panggil robot.'));
-$('#bLog').onclick=()=>{$('#jab').hidden=true;$('#log').hidden=false;$('#isi').scrollTop=1e9;$('#bTutup').focus()};
+$('#bLog').onclick=()=>{tutupPanel();$('#log').hidden=false;$('#isi').scrollTop=1e9;$('#bTutup').focus()};
 $('#bTutup').onclick=()=>{$('#log').hidden=true;$('#bLog').focus()};
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#log').hidden)$('#bTutup').click();if(!$('#jab').hidden)$('#bTutupJ').click()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#log').hidden)$('#bTutup').click();if(!$('#jab').hidden)$('#bTutupJ').click();if(!$('#bank').hidden)$('#bTutupB').click()});
 addEventListener('robot',e=>{if(hidup)tukar(e.detail)});
 function sediaAudio(){
   ctx||=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
@@ -387,7 +483,7 @@ function sediaAudio(){
 }
 function sesiTamat(){
   TOKEN='';sesiS.buang();if(hidup)rehat();berhentiStatus();
-  $('#atas').hidden=$('#bawah').hidden=true;$('#jab').hidden=true;$('#masuk').hidden=false;
+  $('#atas').hidden=$('#bawah').hidden=true;tutupPanel();$('#masuk').hidden=false;
   const s=$('#salah');s.textContent='Sesi tamat. Masukkan kata laluan semula.';s.hidden=false;
 }
 async function masukOfis(){
@@ -489,6 +585,14 @@ async function mulaDunia(){
   const PAPAN={'cari-idea':papan('Cari Idea',-3.5,2.45,-.5,'#ff9466',1.7),kandungan:papan('Kandungan · belum dibina',3.35,1.95,-1.1,'#b9aebf',1.9),kreatif:papan('Poster · belum dibina',4,1.85,1.4,'#b9aebf',1.75)};
   const NAMA_P={'cari-idea':'Cari Idea',kandungan:'Kandungan',kreatif:'Poster'};
   lukisPapan([]);
+  // Kabinet fail "Bank Idea" di tepi dinding kiri, dekat meja Cari Idea
+  const kab=new T.Group();kab.position.set(-3.5,0,2.6);kab.rotation.y=Math.PI/4;sc.add(kab);
+  kotak(kab,.78,1.25,.6,0x5f7f9c,0,.63,0,.05);
+  for(let i=0;i<3;i++){kotak(kab,.68,.32,.04,0x7aa0c2,0,.3+i*.38,.31,.03);kotak(kab,.2,.045,.05,0xfff6e6,0,.36+i*.38,.34,.02);
+    kotak(kab,.16,.09,.02,0xffffff,0,.24+i*.38,.335,.01)}
+  [0xff9466,0x58c4dd,0xffc83d,0x8f6fc0,0x7fb069].forEach((c,i)=>{const f=kotak(kab,.5,.05,.36,c,(i%2?.03:-.03),1.28+i*.055,0,.015);f.rotation.y=(i-2)*.08});
+  const pBank=papan('📁 Bank Idea',-3.5,1.95,2.6,'#fff6e6',1.35);
+  kab.traverse(o=>{o.userData.bank=true});
 
   /* CEO: hoodie kuning, cermin mata, janggut, rambut belah tepi */
   const bos=new T.Group();bos.position.set(0,.18,-2.35);sc.add(bos);
@@ -555,7 +659,10 @@ async function mulaDunia(){
   addEventListener('resize',ukur);ukur();
   const ray=new T.Raycaster(),pt=new T.Vector2();
   kanvas.addEventListener('click',e=>{pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,cam);
-    const h=ray.intersectObjects(Object.values(R).map(b=>b.G),true)[0];if(h)dispatchEvent(new CustomEvent('robot',{detail:h.object.userData.robot}))});
+    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab],true)[0];if(!h)return;
+    if(h.object.userData.bank)dispatchEvent(new CustomEvent('bank'));else dispatchEvent(new CustomEvent('robot',{detail:h.object.userData.robot}))});
+  kanvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,cam);
+    const h=ray.intersectObjects([...Object.values(R).map(b=>b.G),kab],true)[0];kanvas.style.cursor=h?'pointer':''});
   const lembut=(a,b,k,d)=>a+(b-a)*(1-Math.exp(-k*d));
   const sudut=(a,b,k,d)=>{let s=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+s*(1-Math.exp(-k*d))};
   let lalu=performance.now(),t=0;
