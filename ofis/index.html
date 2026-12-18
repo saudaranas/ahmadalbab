@@ -393,7 +393,7 @@ function habisCakap(){
 }
 function laksanaPindah(){clearTimeout(tPindah);const k=pindahKe;pindahKe='';if(k&&hidup)tukar(k)}
 
-const LABEL={senarai_draf:'Baca senarai draf',tulis_draf:'Tulis draf',ubah_draf:'Ubah draf',putuskan_draf:'Putuskan draf',minta_video:'Minta video dari draf',buat_video:'Buat video',senarai_formula:'Baca tab Formula',senarai_video:'Semak status video',cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',baca_arahan:'Baca Arahan Bos',tetapkan_arahan:'Kemas kini Arahan Bos',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
+const LABEL={senarai_draf:'Baca senarai draf',tulis_draf:'Tulis draf',ubah_draf:'Ubah draf',putuskan_draf:'Putuskan draf',minta_video:'Minta video dari draf',buat_video:'Buat video',senarai_format:'Baca senarai format',senarai_formula:'Baca tab Formula',senarai_video:'Semak status video',cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',baca_arahan:'Baca Arahan Bos',tetapkan_arahan:'Kemas kini Arahan Bos',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
 async function buatKerja(s,f){
   const balas=(hasil,cara)=>{if(sesi===s&&s.ws.readyState===1)s.ws.send(JSON.stringify({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:{...hasil,scheduling:cara}}]}}))};
   if(f.name==='panggil_robot'){
