@@ -393,7 +393,7 @@ function habisCakap(){
 }
 function laksanaPindah(){clearTimeout(tPindah);const k=pindahKe;pindahKe='';if(k&&hidup)tukar(k)}
 
-const LABEL={senarai_draf:'Baca senarai draf',tulis_draf:'Tulis draf',ubah_draf:'Ubah draf',putuskan_draf:'Putuskan draf',minta_video:'Minta video',senarai_video:'Semak barisan video',cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',baca_arahan:'Baca Arahan Bos',tetapkan_arahan:'Kemas kini Arahan Bos',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
+const LABEL={senarai_draf:'Baca senarai draf',tulis_draf:'Tulis draf',ubah_draf:'Ubah draf',putuskan_draf:'Putuskan draf',minta_video:'Minta video dari draf',buat_video:'Buat video',senarai_formula:'Baca tab Formula',senarai_video:'Semak status video',cari_idea:'Cari idea',senarai_idea:'Baca senarai idea',jalankan_cari_idea:'Jalankan kerja pagi Cari Idea',status_jabatan:'Semak status jabatan',baca_arahan:'Baca Arahan Bos',tetapkan_arahan:'Kemas kini Arahan Bos',simpan_tugasan:'Simpan tugasan',senarai_tugasan:'Baca tugasan'};
 async function buatKerja(s,f){
   const balas=(hasil,cara)=>{if(sesi===s&&s.ws.readyState===1)s.ws.send(JSON.stringify({toolResponse:{functionResponses:[{id:f.id,name:f.name,response:{...hasil,scheduling:cara}}]}}))};
   if(f.name==='panggil_robot'){
@@ -412,7 +412,7 @@ async function buatKerja(s,f){
     if(f.name==='senarai_idea')t=h.idea.length+' idea dijumpai.';
     if(f.name==='simpan_tugasan')t='Tugasan disimpan.';
     if(f.name==='senarai_tugasan')t=h.tugasan.length+' tugasan dijumpai.';
-    if(f.name==='jalankan_cari_idea')t='Kerja pagi siap, idea dihantar ke Telegram.';
+    if(f.name==='jalankan_cari_idea')t='Kerja pagi dimulakan. 5 idea sampai di Telegram dalam 3–8 minit.';
     if(f.name==='status_jabatan')t=h.jabatan.length+' jabatan disemak.';
     if(f.name==='tetapkan_arahan')t='Arahan Bos disimpan: '+h.disimpan.produk.map(p=>p.nama+' '+p.peratus+'%').join(', ');
     if(f.name==='baca_arahan')t='Arahan Bos dibaca.';
@@ -420,7 +420,8 @@ async function buatKerja(s,f){
     if(f.name==='tulis_draf')t='Draf '+h.id+' dihantar ke Telegram.';
     if(f.name==='ubah_draf')t='Draf baru '+h.id_baru+' dihantar ke Telegram.';
     if(f.name==='putuskan_draf')t='Draf '+h.id+' ditanda '+h.status+'.';
-    if(f.name==='minta_video')t=h.sudah_ada?'Video untuk draf ini sudah dalam barisan.':'Permintaan video '+h.id+' masuk barisan.';
+    if(f.name==='minta_video'||f.name==='buat_video')t=h.sudah_ada?'Video untuk draf ini sudah ada ('+h.status+').':'Video '+h.id+': skrip sampai di Telegram untuk semakan.';
+    if(f.name==='senarai_formula')t=h.formula.length+' formula video.';
     if(f.name==='senarai_video')t=h.video.length+' permintaan video.';
     if(pekerjaIni!=='setiausaha')muatStatus();
     catat('Kerja',t);if(pekerjaIni!==s.id){tunjuk(pekerjaIni,t,5000);dunia.hantarFail(pekerjaIni,s.id)}
